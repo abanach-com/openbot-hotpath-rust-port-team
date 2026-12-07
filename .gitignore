@@ -1,0 +1,48 @@
+# Build outputs, caches, and virtual environments
+dist/
+target/
+build/
+out/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.so
+*.dylib
+*.dll
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+*.log
+
+# Pilot run output
+pilot-report.json
+/examples/pilot/pilot-report.json
+
+# Local credentials and secrets
+.env*
+*.pem
+*.p12
+*.pfx
+*.key
+*private*key*
+credentials.json
+secrets.json
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local archives
+*.zip
+*.zipx
+*.tar
+*.tar.*
+*.tgz
+*.7z
+*.rar

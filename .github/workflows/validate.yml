@@ -1,0 +1,48 @@
+name: Validate OpenBot team
+
+"on":
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install validation dependencies
+        run: python -m pip install -r scripts/qa-requirements.txt
+      - name: Validate source
+        run: python scripts/validate_team.py
+      - name: Build, verify, and extract the deterministic ZIP
+        run: |
+          asset=dist/openbot-hotpath-rust-port-team.zip
+          python scripts/build_openbot_zip.py
+          python scripts/validate_team.py --zip "$asset"
+          cp "$asset" "$RUNNER_TEMP/first-build.zip"
+          python scripts/build_openbot_zip.py
+          cmp "$RUNNER_TEMP/first-build.zip" "$asset"
+          python -m zipfile -e "$asset" "$RUNNER_TEMP/extracted"
+      - name: Run the Rust + Python C-ABI pilot from the extracted ZIP
+        run: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          rustc --version && cargo --version
+          cd "$RUNNER_TEMP/extracted"
+          python examples/pilot/run.py --output "$RUNNER_TEMP/pilot-report.json"
+          python examples/pilot/run.py --gate healthy > /dev/null
+          ! python examples/pilot/run.py --gate impure-sqlite > /dev/null
+          ! python examples/pilot/run.py --gate host-callback > /dev/null
+          ! python examples/pilot/run.py --gate parity-drift > /dev/null
